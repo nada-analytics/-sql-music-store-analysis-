@@ -1,47 +1,79 @@
-# SQL Music Store Analysis
+# Music Store Data Analysis with SQL
 
 ## Project Overview
-This project is a 7-day data analysis of a digital music store using SQL. The goal is to extract data from a relational database, answer business questions, and visualize the results to give useful recommendations.
+This project is a complete data analysis of a digital music store database using SQLite and DB Browser for SQLite. The main goal is to extract data directly from a relational database, answer key business questions about customers, sales, and music trends, and build a clear visual dashboard to support business decisions.
+
+---
+
+## Dataset and Source
+The data comes from the **Chinook Database** (`Chinook_Sqlite.sqlite`), a well-known open-source sample database created by Luis Rocha (`lerocha/chinook-database` on GitHub). It simulates a digital media store and contains 11 connected tables.
+
+### Main Tables Used and How They Connect
+Since the data is split across different tables, they connect through primary and foreign keys:
+* **Customer** stores customer details and connects to **Employee** (via `SupportRepId`) and **Invoice** (via `CustomerId`).
+* **Invoice** stores order headers, dates, and billing countries, and connects to **InvoiceLine** (via `InvoiceId`).
+* **InvoiceLine** stores the individual items purchased in each order and connects to **Track** (via `TrackId`).
+* **Track** stores song details, prices, and duration, and connects to **Album** (via `AlbumId`) and **Genre** (via `GenreId`).
+* **Album** connects to **Artist** (via `ArtistId`).
+
+---
 
 ## Tools Used
-* **SQLite & DB Browser for SQLite:** To write and run SQL queries.
-* **Excel / Power BI:** To create charts and build an interactive dashboard.
-* **GitHub:** To store and share the project files and queries.
+* **DB Browser for SQLite:** Used to explore the database structure, write queries, and export results to CSV files.
+* **SQL (SQLite):** Used for data extraction, filtering, aggregation, joining tables, CTEs, and window functions.
+* **Excel / Power BI:** Used to create an interactive 1-page dashboard with 4 charts and a slicer based on the exported SQL results.
+* **GitHub:** Used for version control and tracking daily progress.
 
-## Dataset and Database Structure
-The data comes from the open-source **Chinook** database (`Chinook_Sqlite.sqlite`), which represents a digital media store. The database has 11 connected tables, including:
-* **Customer:** Stores customer information like names, countries, and support representatives.
-* **Invoice & InvoiceLine:** Stores order headers, dates, billing countries, and individual items bought.
-* **Track, Album & Artist:** Stores details about the songs, their duration, prices, albums, and artists.
-* **Genre & MediaType:** Categorizes the songs by music style and file format.
-* **Employee:** Stores information about the store staff, including sales support agents.
+---
 
-*(Note: You can view the full table relationships in the ERD image included in this repository).*
+## Key SQL Concepts Explained in My Own Words
 
-## Key SQL Concepts & Queries
-All 25 queries are organized by day in the `queries.sql` file. Here is a summary of how the main SQL concepts were used in this project:
+### 1. Grouping and Aggregation (`GROUP BY`)
+`GROUP BY` takes rows that share the same value (such as country or year) and combines them into summary rows. By pairing it with functions like `SUM()`, `COUNT()`, and `AVG()`, I was able to calculate total revenue per country and the average invoice value per year instead of looking at individual transactions.
 
-* **Data Exploration & Filtering:** Used `SELECT`, `WHERE`, `LIKE`, `DISTINCT`, `ORDER BY`, and `LIMIT` to explore the data, find unique customer countries, list the longest songs, and filter specific invoices.
-* **Aggregations (`GROUP BY` & `HAVING`):** Used `COUNT`, `SUM`, and `AVG` with `GROUP BY` to calculate total store revenue ($2,328.60 across 412 invoices), monthly sales trends, and top-spending countries.
-* **Joining Tables (`INNER JOIN` vs `LEFT JOIN`):** 
-  * `INNER JOIN` was used to combine matching records across multiple tables, such as linking `InvoiceLine`, `Track`, `Album`, and `Artist` to find the highest-earning artists.
-  * `LEFT JOIN` was used to keep all records from the main table even if there was no match in the second table. For example, joining `Track` with `InvoiceLine` and filtering for `NULL` helped find songs that have never been sold.
-* **Subqueries & CTEs (`WITH`):** Used Common Table Expressions (CTEs) to make complex queries easier to read, such as calculating each country's percentage of total revenue and finding customers who spent above the average.
-* **Window Functions:** Used `RANK()`, `SUM() OVER()`, and `LAG()` to rank the top customer in each country, track running monthly revenue totals, and calculate month-over-month sales growth.
+### 2. `INNER JOIN` vs `LEFT JOIN`
+* **`INNER JOIN`** returns only the rows that have matching records in both tables. For example, I used `INNER JOIN` to connect `Customer` and `Invoice` to find the top 5 spending customers, because I only wanted customers who actually made purchases.
+* **`LEFT JOIN`** returns all rows from the left table and the matching rows from the right table, showing `NULL` when there is no match. For example, I used `LEFT JOIN` from `Track` to `InvoiceLine` and filtered where `InvoiceLine.TrackId IS NULL` to find songs that were never sold.
 
-## Key Insights & Recommendations
-1. **Top Revenue Countries:** The USA, Canada, and France generate the largest share of total sales. **Recommendation:** Focus marketing budgets and special promotions on these top-performing markets.
-2. **Most Popular Music Genres:** Rock is the best-selling genre by a wide margin, followed by Latin and Metal. **Recommendation:** Keep expanding the Rock and Latin catalogs, and create bundled playlists to boost sales in smaller genres.
-3. **Unsold Inventory:** A noticeable number of tracks in the database have zero sales. **Recommendation:** Offer discounts on unsold tracks or feature them on the store's homepage to increase visibility.
-4. **Customer Diversity:** Customers who buy from more than three different music genres tend to have higher total spending. **Recommendation:** Use personalized song recommendations to encourage single-genre buyers to explore new styles.
-5. **Sales Team Performance:** Sales support representatives manage different numbers of customers, which directly impacts their total generated revenue. **Recommendation:** Balance customer assignments among support agents and share best practices from top performers.
+### 3. Common Table Expressions (`CTE`)
+A `CTE` (written using `WITH`) acts like a temporary named result table that exists only during a single query. It makes complex logic much easier to read and manage. For example, I used a CTE to first calculate the revenue for each country, and then in the main query, I divided each country's revenue by the total store revenue to get exact percentage shares.
 
-## Challenges & Reflections
-* **Most Challenging Query:** Writing window functions—especially using `LAG()` for monthly growth and `RANK()` to find the top customer per country—was the hardest part. Testing the queries on a small sample of rows first made it much easier to understand how the data was being grouped and ordered.
-* **SQL vs. Excel:** Working in Excel is great for quick charts and small files, while SQL is much faster and more reliable for connecting multiple large tables, automating complex calculations, and avoiding manual copy-paste errors.
+### 4. Window Functions (`RANK`, `SUM() OVER`, `LAG`)
+Unlike `GROUP BY`, window functions perform calculations across a set of rows while keeping each individual row visible. I used `RANK()` to find the top-spending customer inside every single country, `SUM() OVER` to track running monthly revenue, and `LAG()` to compare each month's sales directly with the previous month.
 
-## Repository Files
-* `queries.sql` — All SQL queries organized by day with comments.
-* `ERD` — Diagram showing the relationships between the database tables.
-* `CSV Files` — Exported query results used for visualization.
-* `Dashboard` — The final dashboard file (`.pbix` or `.xlsx`) and a screenshot of the 4 charts and slicer.
+---
+
+## Key Business Insights and Recommendations
+
+1. **Revenue Concentration in Top Countries**
+   * **Insight:** Out of 59 customers across 24 countries, total store revenue is **$2,328.60** across 412 invoices. The USA generates the highest revenue (over $523, which is roughly 22% of total sales), followed by Canada and France.
+   * **Recommendation:** Focus marketing budgets and loyalty campaigns on the USA and Canada to retain high-value customers, while running targeted promotions in growing European markets.
+
+2. **Dominance of Rock Music**
+   * **Insight:** **Rock** is by far the best-selling genre, generating more than double the revenue of the second-place genre (Latin), followed by Metal and Alternative & Punk.
+   * **Recommendation:** Feature Rock and Metal albums prominently on the store's homepage and create curated bundles around these popular genres.
+
+3. **High Number of Unsold Tracks**
+   * **Insight:** Out of 3,503 total tracks in the catalog, a large portion has never been purchased even once.
+   * **Recommendation:** Offer discounts, free sample previews, or "buy one, get one" deals on unsold tracks to clear catalog deadweight and introduce customers to new artists.
+
+4. **Customer Spending Behavior**
+   * **Insight:** The average customer spends around **$39.47**, and top customers spend close to $50. Additionally, several customers buy across more than 3 different music genres.
+   * **Recommendation:** Introduce a personalized recommendation system that suggests tracks from related genres to customers who already buy diverse music styles.
+
+5. **Sales Support Performance**
+   * **Insight:** All 59 customers are managed by only 3 Sales Support Agents, with each agent handling between 18 and 21 customers.
+   * **Recommendation:** Monitor agent workloads closely as the customer base grows, and reward top-performing agents whose assigned customers generate the highest repeat purchases.
+
+---
+
+## Challenges and Reflections
+
+### Hardest Query and How I Solved It
+The hardest part of this project was **Window Functions**, specifically calculating the monthly growth rate using `LAG()` and finding the top-selling genre per year. At first, combining `strftime()` for dates with `OVER (ORDER BY ...)` produced confusing results. I solved it by breaking the query into small steps: I first ran a simple `GROUP BY` query on a small set of rows to verify the monthly totals, and only after those numbers were 100% accurate did I add the `LAG()` function to calculate the month-over-month percentage change.
+
+### SQL vs. Excel for Data Analysis
+Working with SQL felt very different from working in Excel:
+* **In Excel**, the data is already in one place, and you can see everything visually, which is great for quick charts and small tables. However, Excel becomes slow and messy when dealing with 11 separate tables.
+* **In SQL**, you have to understand how tables relate to each other and write exact logic to pull only what you need. SQL is much faster, cleaner, and easier to repeat without human error once the query is written.
+
